@@ -21,7 +21,7 @@
     "start:seeker": "cross-env VITE_APP_VARIANT=client vite --port 3003",
     "start:provider": "cross-env VITE_APP_VARIANT=provider vite --port 3002",
     "start:admin": "cross-env VITE_APP_VARIANT=admin vite --port 3001",
-    "start:all": "kill-port 3000 3001 3002 3003 && concurrently -n core,admin,provider,client -c blue,magenta,yellow,green \"cross-env VITE_APP_VARIANT=core vite --port 3000\" \"cross-env VITE_APP_VARIANT=admin vite --port 3001\" \"cross-env VITE_APP_VARIANT=provider vite --port 3002\" \"cross-env VITE_APP_VARIANT=client vite --port 3003\"",
+    "start:all": "kill-port --port 3000,3001,3002,3003 && concurrently -n core,admin,provider,client -c blue,magenta,yellow,green \"cross-env VITE_APP_VARIANT=core vite --port 3000\" \"cross-env VITE_APP_VARIANT=admin vite --port 3001\" \"cross-env VITE_APP_VARIANT=provider vite --port 3002\" \"cross-env VITE_APP_VARIANT=client vite --port 3003\"",
     "lint": "eslint . && node scripts/check-module-case.mjs",
     "preview": "vite preview"
   },
