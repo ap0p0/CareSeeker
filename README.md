@@ -62,3 +62,7 @@ pnpm start:api
 API setup and env vars: [`apps/api/README.md`](./apps/api/README.md). Web env and admin behavior: [`apps/web/README.md`](./apps/web/README.md).
 
 See `TODO.md` for Vercel and deployment setup.
+
+## License
+
+CareSeeker is licensed under the [MIT License](./LICENSE).
