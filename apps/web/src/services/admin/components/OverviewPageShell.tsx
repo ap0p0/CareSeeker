@@ -17,6 +17,8 @@ type OverviewPageShellProps = {
   filterSlot?: React.ReactNode;
   onExportCsv: () => void;
   exportDisabled?: boolean;
+  /** Buttons next to the title (e.g. "New client"). */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 };
 
@@ -28,13 +30,28 @@ const OverviewPageShell = ({
   filterSlot,
   onExportCsv,
   exportDisabled,
+  actions,
   children,
 }: OverviewPageShellProps) => {
   return (
     <Stack spacing={2} sx={{ width: 1, minWidth: 0 }}>
-      <Typography variant="h5" component="h1" fontWeight={600}>
-        {title}
-      </Typography>
+      <Stack
+        direction="row"
+        spacing={2}
+        alignItems="center"
+        justifyContent="space-between"
+        flexWrap="wrap"
+        useFlexGap
+      >
+        <Typography variant="h5" component="h1" fontWeight={600}>
+          {title}
+        </Typography>
+        {actions ? (
+          <Stack direction="row" spacing={1}>
+            {actions}
+          </Stack>
+        ) : null}
+      </Stack>
       <Stack
         direction={{ xs: "column", sm: "row" }}
         spacing={2}

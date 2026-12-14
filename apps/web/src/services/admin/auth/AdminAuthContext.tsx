@@ -10,12 +10,20 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../../../supabase/supabase";
 import {
   ADMIN_ACCESS_DENIED_MESSAGE,
   fetchAdminMe,
   type AdminAppUser,
 } from "./adminMe";
+import {
+  endAdminMockSession,
+  isAdminMockLoginEnabled,
+  isAdminMockSession,
+  MOCK_ADMIN_USER,
+  startAdminMockSession,
+} from "./adminMockSession";
 
 export type AdminGateOutcome =
   | "admin"
@@ -27,6 +35,13 @@ export type AdminGateOutcome =
 type AdminAuthContextValue = {
   initialized: boolean;
   adminUser: AdminAppUser | null;
+  /** Signed in with mock login (no account, no API; see `adminMockSession`). */
+  isMockSession: boolean;
+  /**
+   * "Continue with mock login": signs in as a mock admin. Does nothing where
+   * mock login is not available (`isAdminMockLoginEnabled`).
+   */
+  startMockSession: () => void;
   /** Set when a signed-in user failed the admin check (after sign-out). */
   accessDeniedMessage: string | null;
   clearAccessDeniedMessage: () => void;
@@ -63,6 +78,12 @@ async function applyAdminSession(
   session: Session | null,
   setState: Dispatch<SetStateAction<AdminAuthState>>,
 ): Promise<AdminGateOutcome> {
+  // A mock-login session never asks the API who is signed in.
+  if (isAdminMockSession()) {
+    setState(mockState());
+    return "admin";
+  }
+
   // Callback sometimes delivers null briefly while storage still has a session (race / Strict Mode).
   let effective = session;
   if (!effective?.access_token) {
@@ -126,8 +147,30 @@ const initialState: AdminAuthState = {
   accessDeniedMessage: null,
 };
 
+function mockState(): AdminAuthState {
+  return {
+    initialized: true,
+    adminUser: MOCK_ADMIN_USER,
+    accessDeniedMessage: null,
+  };
+}
+
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AdminAuthState>(initialState);
+  // A mock session survives reloads: no need to wait for the auth client.
+  const [state, setState] = useState<AdminAuthState>(() =>
+    isAdminMockSession() ? mockState() : initialState,
+  );
+  const [isMockSession, setIsMockSession] = useState(isAdminMockSession);
+  const queryClient = useQueryClient();
+
+  const startMockSession = useCallback(() => {
+    if (!isAdminMockLoginEnabled) return;
+    startAdminMockSession();
+    // Nothing from a previous session may show up in the mock one.
+    queryClient.clear();
+    setIsMockSession(true);
+    setState(mockState());
+  }, [queryClient]);
 
   const clearAccessDeniedMessage = useCallback(() => {
     setState((s) => ({ ...s, accessDeniedMessage: null }));
@@ -143,12 +186,24 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (isAdminMockSession()) {
+      endAdminMockSession();
+      // Sample data must not linger for the next (real) session.
+      queryClient.clear();
+      setIsMockSession(false);
+      setState({
+        initialized: true,
+        adminUser: null,
+        accessDeniedMessage: null,
+      });
+      return;
+    }
     setState((s) => ({
       ...s,
       accessDeniedMessage: null,
     }));
     await supabase.auth.signOut();
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -180,6 +235,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     () => ({
       initialized: state.initialized,
       adminUser: state.adminUser,
+      isMockSession,
+      startMockSession,
       accessDeniedMessage: state.accessDeniedMessage,
       clearAccessDeniedMessage,
       signOut,
@@ -189,6 +246,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       state.initialized,
       state.adminUser,
       state.accessDeniedMessage,
+      isMockSession,
+      startMockSession,
       clearAccessDeniedMessage,
       signOut,
       verifyAdminGateFromSession,

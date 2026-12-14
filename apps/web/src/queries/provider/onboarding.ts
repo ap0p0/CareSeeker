@@ -1,5 +1,7 @@
 import { getApiErrorMessage, httpClient } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
+import { isProviderDemoSession, later, rejectInDemo } from "./demoMode";
+import { demoProviderOnboardingStatus } from "./demoProfile";
 import { ProviderAuthApiError } from "./errors";
 
 export const PROVIDER_ONBOARDING_PATH = "/provider/onboarding" as const;
@@ -15,6 +17,7 @@ export type ProviderOnboardingStatus = {
 };
 
 const requireAuthHeaders = async () => {
+  rejectInDemo();
   const accessToken = await getAccessToken();
 
   if (!accessToken) {
@@ -28,6 +31,7 @@ const requireAuthHeaders = async () => {
 
 export const fetchProviderOnboardingStatus =
   async (): Promise<ProviderOnboardingStatus> => {
+    if (isProviderDemoSession()) return later(demoProviderOnboardingStatus());
     const headers = await requireAuthHeaders();
 
     try {

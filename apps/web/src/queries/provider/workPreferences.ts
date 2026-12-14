@@ -4,6 +4,8 @@ import {
   httpClient,
 } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
+import { isProviderDemoSession, later, rejectInDemo } from "./demoMode";
+import { demoProviderWorkPreferences } from "./demoProfile";
 import { ProviderAuthApiError } from "./errors";
 
 export const PROVIDER_WORK_PREFERENCES_PATH =
@@ -69,6 +71,7 @@ export type ProviderWorkPreferencesEnvelope = {
 };
 
 const requireAuthHeaders = async () => {
+  rejectInDemo();
   const accessToken = await getAccessToken();
 
   if (!accessToken) {
@@ -82,6 +85,7 @@ const requireAuthHeaders = async () => {
 
 export const fetchProviderWorkPreferences =
   async (): Promise<ProviderWorkPreferencesEnvelope> => {
+    if (isProviderDemoSession()) return later(demoProviderWorkPreferences());
     const headers = await requireAuthHeaders();
 
     try {

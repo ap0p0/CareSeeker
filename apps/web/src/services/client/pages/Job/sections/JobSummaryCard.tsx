@@ -35,6 +35,20 @@ type JobSummaryCardProps = {
   views: number | null;
   onQuickEdit: () => void;
   highlighted: boolean;
+  /**
+   * Who may edit — defaults to the seeker's rule (`canEditJob`). The admin
+   * app passes its own (`adminJobPolicies`).
+   */
+  canQuickEdit?: boolean;
+  /** Why editing is locked — defaults to `editLockedReason` (seeker voice). */
+  lockedReason?: string | null;
+  /** Label of the edit button (default "Quick edit"). */
+  editLabel?: string;
+  /**
+   * `false` when the page shows the title and status itself (the admin
+   * job page's header); both are shown by default.
+   */
+  showHeading?: boolean;
 };
 
 const Meta = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
@@ -59,16 +73,20 @@ const JobSummaryCard = ({
   views,
   onQuickEdit,
   highlighted,
+  canQuickEdit = canEditJob(job),
+  lockedReason = editLockedReason(job),
+  editLabel = "Quick edit",
+  showHeading = true,
 }: JobSummaryCardProps) => {
   const meta = JOB_STATUS_META[job.status];
-  const lockedReason = editLockedReason(job);
 
   return (
     <Paper
       elevation={0}
       component="section"
       id={sectionAnchor("overview")}
-      aria-labelledby="job-title"
+      aria-labelledby={showHeading ? "job-title" : undefined}
+      aria-label={showHeading ? undefined : "Job post"}
       sx={{
         p: { xs: 2.5, md: 3 },
         borderRadius: 3,
@@ -91,14 +109,16 @@ const JobSummaryCard = ({
             flexWrap="wrap"
             useFlexGap
           >
-            <Tooltip title={meta.hint}>
-              <Chip
-                label={meta.label}
-                color={meta.color}
-                size="small"
-                sx={{ fontWeight: 700 }}
-              />
-            </Tooltip>
+            {showHeading ? (
+              <Tooltip title={meta.hint}>
+                <Chip
+                  label={meta.label}
+                  color={meta.color}
+                  size="small"
+                  sx={{ fontWeight: 700 }}
+                />
+              </Tooltip>
+            ) : null}
             <Typography variant="caption" color="text.secondary">
               {postedLabel(job.postedAt)}
             </Typography>
@@ -114,7 +134,7 @@ const JobSummaryCard = ({
               </Stack>
             ) : null}
           </Stack>
-          {canEditJob(job) ? (
+          {canQuickEdit ? (
             <Button
               size="small"
               variant="outlined"
@@ -127,7 +147,7 @@ const JobSummaryCard = ({
                 flexShrink: 0,
               }}
             >
-              Quick edit
+              {editLabel}
             </Button>
           ) : isFinishedJob(job) ? null : (
             <Tooltip title={lockedReason ?? ""}>
@@ -142,15 +162,17 @@ const JobSummaryCard = ({
           )}
         </Stack>
 
-        <Typography
-          id="job-title"
-          variant="h4"
-          component="h1"
-          fontWeight={700}
-          sx={{ fontSize: { xs: "1.6rem", md: "2rem" }, lineHeight: 1.2 }}
-        >
-          {job.title}
-        </Typography>
+        {showHeading ? (
+          <Typography
+            id="job-title"
+            variant="h4"
+            component="h1"
+            fontWeight={700}
+            sx={{ fontSize: { xs: "1.6rem", md: "2rem" }, lineHeight: 1.2 }}
+          >
+            {job.title}
+          </Typography>
+        ) : null}
 
         <Stack direction="row" flexWrap="wrap" columnGap={2.5} rowGap={0.5}>
           <Meta icon={<EventRepeatOutlinedIcon />}>{scheduleLabel(job)}</Meta>

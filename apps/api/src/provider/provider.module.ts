@@ -3,10 +3,12 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { ProviderAvailabilityModule } from './availability/availability.module';
 import { ProviderAccountSettingsModule } from './account-settings/account-settings.module';
+import { ProviderApplicationsModule } from './applications/applications.module';
 import { ProviderCareRequestsModule } from './care-requests/care-requests.module';
 import { ProviderDashboardModule } from './dashboard/dashboard.module';
 import { ProviderDocumentsModule } from './documents/documents.module';
 import { ProviderEarningsModule } from './earnings/earnings.module';
+import { ProviderJobsModule } from './jobs/jobs.module';
 import { ProviderNotificationsModule } from './notifications/notifications.module';
 import { ProviderOnboardingModule } from './onboarding/onboarding.module';
 import { ProviderOverviewModule } from './overview/overview.module';
@@ -33,6 +35,8 @@ import { ProviderService } from './provider.service';
     ProviderWorkPreferencesModule,
     ProviderOverviewModule,
     ProviderAvailabilityModule,
+    ProviderApplicationsModule,
+    ProviderJobsModule,
     ProviderCareRequestsModule,
     ProviderReviewsModule,
     ProviderNotificationsModule,

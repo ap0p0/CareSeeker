@@ -7,10 +7,13 @@ import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import ReviewsOutlinedIcon from "@mui/icons-material/ReviewsOutlined";
+import SlideshowOutlinedIcon from "@mui/icons-material/SlideshowOutlined";
+import TravelExploreOutlinedIcon from "@mui/icons-material/TravelExploreOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import {
+  Alert,
   BottomNavigation,
   BottomNavigationAction,
   Box,
@@ -35,7 +38,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { PROVIDER_ROUTE_PATHS, ProviderRoute } from "../../../routes/enums";
 import { useProviderAuth } from "../auth";
-import { clearProviderMockSession } from "../auth/providerDevAuth";
 
 const STORAGE_KEY = "careseeker.provider.sidebarCollapsed";
 
@@ -51,6 +53,12 @@ const navItems: {
     label: "Dashboard",
     shortLabel: "Home",
     icon: <DashboardOutlinedIcon />,
+  },
+  {
+    route: ProviderRoute.OpenJobs,
+    label: "Open Jobs",
+    shortLabel: "Jobs",
+    icon: <TravelExploreOutlinedIcon />,
   },
   {
     route: ProviderRoute.ProfilePersonalInformation,
@@ -104,6 +112,8 @@ const navItems: {
 ] as const;
 
 const routePrefixes: Partial<Record<ProviderRoute, string>> = {
+  // A job's own page keeps "Open Jobs" highlighted.
+  [ProviderRoute.OpenJobs]: "/jobs/",
   [ProviderRoute.ProfilePersonalInformation]: "/profile",
   [ProviderRoute.Availability]: "/availability",
   [ProviderRoute.CareRequests]: "/care-requests",
@@ -115,7 +125,7 @@ const ProviderLayout = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useProviderAuth();
+  const { signOut, isDemo } = useProviderAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -136,7 +146,6 @@ const ProviderLayout = () => {
   const handleLogout = useCallback(async () => {
     setLoggingOut(true);
     try {
-      clearProviderMockSession();
       await signOut();
       navigate(PROVIDER_ROUTE_PATHS[ProviderRoute.Login], { replace: true });
     } finally {
@@ -362,6 +371,29 @@ const ProviderLayout = () => {
                 Log out
               </Button>
             </Box>
+          ) : null}
+          {isDemo ? (
+            <Alert
+              severity="info"
+              // A lasting notice, not an event: no live announcement.
+              role="note"
+              icon={<SlideshowOutlinedIcon fontSize="inherit" />}
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => void handleLogout()}
+                  disabled={loggingOut}
+                  sx={{ textTransform: "none", fontWeight: 700 }}
+                >
+                  Exit demo
+                </Button>
+              }
+              sx={{ mb: 2 }}
+            >
+              <strong>Demo</strong> — you are exploring CareSeeker as a sample
+              provider. Nothing is saved to a real account.
+            </Alert>
           ) : null}
           <Outlet />
         </Grid>

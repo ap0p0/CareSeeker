@@ -21,7 +21,7 @@
     "start:provider": "cross-env VITE_APP_VARIANT=provider vite --port 3002",
     "start:admin": "cross-env VITE_APP_VARIANT=admin vite --port 3001",
     "start:all": "kill-port 3000 3001 3002 3003 && concurrently -n core,admin,provider,client -c blue,magenta,yellow,green \"cross-env VITE_APP_VARIANT=core vite --port 3000\" \"cross-env VITE_APP_VARIANT=admin vite --port 3001\" \"cross-env VITE_APP_VARIANT=provider vite --port 3002\" \"cross-env VITE_APP_VARIANT=client vite --port 3003\"",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-module-case.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -31,6 +31,7 @@
     "@mui/lab": "^6.0.0-beta.14",
     "@mui/material": "^6.5.0",
     "@mui/system": "^6.5.0",
+    "@mui/x-charts": "^7.29.1",
     "@mui/x-data-grid": "^7.22.0",
     "@mui/x-date-pickers": "^7.22.0",
     "@supabase/supabase-js": "^2.94.1",

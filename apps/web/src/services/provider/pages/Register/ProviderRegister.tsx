@@ -12,8 +12,6 @@ import {
   useSaveProviderServiceProfileMutation,
   useSaveProviderWorkPreferencesMutation,
   useSignInProviderMutation,
-  type ProviderServiceProfilePayload,
-  type ProviderWorkPreferencesPayload,
 } from "../../../../queries/provider";
 import { ProviderAuthLoadingScreen, useProviderAuth } from "../../auth";
 import ProviderAuthLayout from "../../components/ProviderAuthLayout";
@@ -27,18 +25,15 @@ import {
   EMPTY_PROVIDER_SERVICES_JOBS,
   EMPTY_PROVIDER_WORK_PREFERENCES,
   servicesJobsFormFromProfile,
+  toServiceProfilePayload,
+  toWorkPreferencesPayload,
   workPreferencesFormFromSaved,
   type ProviderPersonalInfoForm,
   type ProviderRegisterStep,
   type ProviderServicesJobsForm,
   type ProviderWorkPreferencesForm,
 } from "./types";
-import { toScheduleDaysPayload } from "../../../../utils/weeklySchedule";
-import {
-  DATE_OF_BIRTH_FORMAT,
-  dollarsToCents,
-  normalizeUsPhone,
-} from "./validation";
+import { DATE_OF_BIRTH_FORMAT, normalizeUsPhone } from "./validation";
 
 const stepCopy: Record<
   ProviderRegisterStep,
@@ -71,60 +66,6 @@ const resumeCopy = {
   description:
     "Your account is ready. Tell us about your services and the work you are looking for to start receiving requests.",
 };
-
-const toServiceProfilePayload = (
-  form: ProviderServicesJobsForm,
-): ProviderServiceProfilePayload => ({
-  careServices: form.careServices,
-  otherCareService: form.otherCareService.trim(),
-  skills: form.skills,
-  otherSkill: form.otherSkill.trim(),
-  yearsOfExperience: Number(form.yearsOfExperience),
-  previousCareExperience: form.previousCareExperience.trim(),
-  qualifications: form.qualifications,
-  otherQualification: form.otherQualification.trim(),
-  languages: form.languages,
-  otherLanguage: form.otherLanguage.trim(),
-  coverLetter: form.coverLetter.trim(),
-  jobCategories: form.jobCategories,
-  tasksWilling: form.tasksWilling,
-  tasksUnwilling: form.tasksUnwilling,
-  clientGroups: form.clientGroups,
-});
-
-const toWorkPreferencesPayload = (
-  form: ProviderWorkPreferencesForm,
-): ProviderWorkPreferencesPayload => ({
-  workingDays: toScheduleDaysPayload(form.days),
-  workType: form.workType as ProviderWorkPreferencesPayload["workType"],
-  availabilityStart: form.availabilityStart,
-  availableFrom:
-    form.availabilityStart === "specific_date"
-      ? (form.availableFrom?.format(DATE_OF_BIRTH_FORMAT) ?? null)
-      : null,
-  acceptsHourly: form.acceptsHourly,
-  acceptsFixedPrice: form.acceptsFixedPrice,
-  acceptsOneTimeJobs: form.acceptsOneTimeJobs,
-  acceptsDailyJobs: form.acceptsDailyJobs,
-  acceptsWeeklyJobs: form.acceptsWeeklyJobs,
-  acceptsMonthlyJobs: form.acceptsMonthlyJobs,
-  availableOvernight: form.availableOvernight,
-  availableLiveIn: form.availableLiveIn,
-  availableEmergency: form.availableEmergency,
-  maxTravelDistanceMiles: form.maxTravelDistanceMiles,
-  offersTransportation: form.offersTransportation,
-  vehicleType: form.offersTransportation
-    ? (form.vehicleType as ProviderWorkPreferencesPayload["vehicleType"])
-    : null,
-  vehicleWheelchairAccessible: form.offersTransportation
-    ? form.vehicleWheelchairAccessible
-    : null,
-  minWeeklyHours: Number(form.minWeeklyHours),
-  maxWeeklyHours: Number(form.maxWeeklyHours),
-  preferredHourlyRateCents: dollarsToCents(form.preferredHourlyRate) ?? 0,
-  minHourlyRateCents: dollarsToCents(form.minHourlyRate) ?? 0,
-  matchingNotes: form.matchingNotes.trim() || null,
-});
 
 /**
  * Provider onboarding.

@@ -6,6 +6,8 @@
  * - `AdminAuthProvider` + `useAdminAuth` — session sync, cached verified admin user, sign-out.
  * - `RequireAdmin` — route guard: loading until verified, then outlet or redirect to /login.
  * - `signOut` from `useAdminAuth` — use from the admin shell (e.g. layout) then `navigate("/login")`.
+ * - `adminMockSession` — mock login for testing (dev / `VITE_ADMIN_MOCK_LOGIN=true` only):
+ *   `startMockSession` from `useAdminAuth` signs in as a mock admin without the API.
  *
  * Add new admin pages under the `RequireAdmin` branch in `adminRoutes.tsx` only; do not
  * re-implement checks inside each page. This module is only wired in the admin app variant.
@@ -25,3 +27,10 @@ export {
   type AdminAppUser,
   type AdminMeResult,
 } from "./adminMe";
+export {
+  endAdminMockSession,
+  isAdminMockLoginEnabled,
+  isAdminMockSession,
+  MOCK_ADMIN_USER,
+  startAdminMockSession,
+} from "./adminMockSession";

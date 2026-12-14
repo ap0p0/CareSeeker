@@ -13,11 +13,6 @@ import { PROVIDER_ROUTE_PATHS, ProviderRoute } from "../../../routes/enums";
 import { useProviderOnboardingQuery } from "../../../queries/provider";
 import { ProviderAuthLoadingScreen } from "./ProviderAuthLoadingScreen";
 import { useProviderAuth } from "./ProviderAuthContext";
-import {
-  clearProviderMockSession,
-  hasProviderMockSession,
-  isProviderDevMockEnabled,
-} from "./providerDevAuth";
 
 type RequireOnboardingProps = {
   /**
@@ -35,20 +30,13 @@ type RequireOnboardingProps = {
  * error and a retry, because "unknown" must not be treated as "confirmed".
  */
 const RequireOnboarding = ({ stage }: RequireOnboardingProps) => {
-  const hasDevMockAccess = isProviderDevMockEnabled && hasProviderMockSession();
-  const onboardingQuery = useProviderOnboardingQuery({
-    enabled: !hasDevMockAccess,
-  });
+  // A demo session answers with its own (confirmed) status: no bypass needed.
+  const onboardingQuery = useProviderOnboardingQuery();
   const {
     data: queryData,
     isLoading: isLoadingQuery,
     isError: isErrorQuery,
   } = onboardingQuery;
-
-  // The dev mock session has no backend account to check.
-  if (hasDevMockAccess) {
-    return <Outlet />;
-  }
 
   if (isLoadingQuery) {
     return <ProviderAuthLoadingScreen />;
@@ -106,7 +94,6 @@ const OnboardingStatusError = ({
   const handleSignOut = async () => {
     setSigningOut(true);
     try {
-      clearProviderMockSession();
       await signOut();
       navigate(PROVIDER_ROUTE_PATHS[ProviderRoute.Login], { replace: true });
     } finally {

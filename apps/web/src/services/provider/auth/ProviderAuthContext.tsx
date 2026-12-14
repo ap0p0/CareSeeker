@@ -10,12 +10,15 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../../../supabase/supabase";
-import { useVerifyProviderAccessMutation } from "../../../queries/provider";
 import {
-  hasProviderMockSession,
-  isProviderDevMockEnabled,
-} from "./providerDevAuth";
+  DEMO_PROVIDER_USER,
+  endProviderDemoSession,
+  isProviderDemoSession,
+  startProviderDemoSession,
+  useVerifyProviderAccessMutation,
+} from "../../../queries/provider";
 import {
   PROVIDER_ACCESS_DENIED_MESSAGE,
   type ProviderAppUser,
@@ -31,6 +34,10 @@ export type ProviderGateOutcome =
 type ProviderAuthContextValue = {
   initialized: boolean;
   providerUser: ProviderAppUser | null;
+  /** Signed in to the sample-data demo (no real account, no API). */
+  isDemo: boolean;
+  /** "Explore with sample data": signs in to the demo. */
+  startDemo: () => void;
   accessDeniedMessage: string | null;
   clearAccessDeniedMessage: () => void;
   signOut: () => Promise<void>;
@@ -55,18 +62,6 @@ function queueProviderGate(fn: () => Promise<void>): Promise<void> {
   return run;
 }
 
-function getDevMockProviderUser(): ProviderAppUser | null {
-  if (!isProviderDevMockEnabled || !hasProviderMockSession()) {
-    return null;
-  }
-
-  return {
-    id: "mock-provider-user",
-    role: "provider",
-    providerVerificationStatus: "pending",
-  };
-}
-
 async function applyProviderSession(
   session: Session | null,
   setState: Dispatch<SetStateAction<ProviderAuthState>>,
@@ -75,13 +70,9 @@ async function applyProviderSession(
     user?: ProviderAppUser;
   }>,
 ): Promise<ProviderGateOutcome> {
-  const devMockUser = getDevMockProviderUser();
-  if (devMockUser) {
-    setState({
-      initialized: true,
-      providerUser: devMockUser,
-      accessDeniedMessage: null,
-    });
+  // A demo session never asks the API who is signed in.
+  if (isProviderDemoSession()) {
+    setState(demoState());
     return "provider";
   }
 
@@ -148,10 +139,31 @@ const initialState: ProviderAuthState = {
   accessDeniedMessage: null,
 };
 
+function demoState(): ProviderAuthState {
+  return {
+    initialized: true,
+    providerUser: DEMO_PROVIDER_USER,
+    accessDeniedMessage: null,
+  };
+}
+
 export function ProviderAuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ProviderAuthState>(initialState);
+  // A demo survives reloads: no need to wait for (or ask) the auth client.
+  const [state, setState] = useState<ProviderAuthState>(() =>
+    isProviderDemoSession() ? demoState() : initialState,
+  );
+  const [isDemo, setIsDemo] = useState(isProviderDemoSession);
+  const queryClient = useQueryClient();
   const { mutateAsync: verifyProviderAccess } =
     useVerifyProviderAccessMutation();
+
+  const startDemo = useCallback(() => {
+    startProviderDemoSession();
+    // Nothing from a previous session may show up in the demo.
+    queryClient.clear();
+    setIsDemo(true);
+    setState(demoState());
+  }, [queryClient]);
 
   const clearAccessDeniedMessage = useCallback(() => {
     setState((prev) => ({ ...prev, accessDeniedMessage: null }));
@@ -173,9 +185,24 @@ export function ProviderAuthProvider({ children }: { children: ReactNode }) {
   }, [verifyProviderAccess]);
 
   const signOut = useCallback(async () => {
+    if (isProviderDemoSession()) {
+      endProviderDemoSession();
+      // Sample data must not linger for the next (real) session.
+      queryClient.clear();
+      setIsDemo(false);
+      setState({
+        initialized: true,
+        providerUser: null,
+        accessDeniedMessage: null,
+      });
+      return;
+    }
     setState((prev) => ({ ...prev, accessDeniedMessage: null }));
     await supabase.auth.signOut();
-  }, []);
+    // The next account on this browser must not see this one's data
+    // (applications, profile, overview) from the cache.
+    queryClient.clear();
+  }, [queryClient]);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,6 +239,8 @@ export function ProviderAuthProvider({ children }: { children: ReactNode }) {
     () => ({
       initialized: state.initialized,
       providerUser: state.providerUser,
+      isDemo,
+      startDemo,
       accessDeniedMessage: state.accessDeniedMessage,
       clearAccessDeniedMessage,
       signOut,
@@ -221,6 +250,8 @@ export function ProviderAuthProvider({ children }: { children: ReactNode }) {
       state.initialized,
       state.providerUser,
       state.accessDeniedMessage,
+      isDemo,
+      startDemo,
       clearAccessDeniedMessage,
       signOut,
       verifyProviderGateFromSession,
