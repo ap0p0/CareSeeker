@@ -6,7 +6,7 @@ import type { ProviderProfileImageStorageService } from './common/profile-image-
 import type { UploadedFile } from './common/uploaded-file';
 import { ProviderService } from './provider.service';
 
-const AUTH_USER_ID = '11111111-1111-4111-8111-111111111111';
+const AUTH_USER_ID = 'afbcdeab-acde-4fab-8abc-abcdefabcdef';
 
 const validBody = {
   email: 'Jane.Doe@Example.com',
