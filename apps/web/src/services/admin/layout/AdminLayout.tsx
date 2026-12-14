@@ -5,13 +5,20 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import PaidOutlinedIcon from "@mui/icons-material/PaidOutlined";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
+import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import LocalHospitalOutlinedIcon from "@mui/icons-material/LocalHospitalOutlined";
 import {
+  Alert,
   BottomNavigation,
   BottomNavigationAction,
   Box,
   Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   IconButton,
   List,
@@ -19,6 +26,7 @@ import {
   ListItemIcon,
   ListItemText,
   Paper,
+  Stack,
   Toolbar,
   Tooltip,
   Typography,
@@ -29,8 +37,12 @@ import { useTheme } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { resetSampleChanges } from "../../../queries/admin";
 import { ADMIN_ROUTE_PATHS, AdminRoute } from "../../../routes/enums";
 import { useAdminAuth } from "../auth";
+import { adminNotice } from "../components/adminNotice";
+import AdminNoticeSnackbar from "../components/AdminNoticeSnackbar";
 
 const STORAGE_KEY = "careseeker.admin.sidebarCollapsed";
 
@@ -47,9 +59,9 @@ const navItems: {
     icon: <DashboardOutlinedIcon />,
   },
   {
-    route: AdminRoute.Careseekers,
-    label: "Careseekers",
-    shortLabel: "Seekers",
+    route: AdminRoute.Clients,
+    label: "Clients",
+    shortLabel: "Clients",
     icon: <PeopleOutlineIcon />,
   },
   {
@@ -83,8 +95,20 @@ const AdminLayout = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useAdminAuth();
+  const { signOut, isMockSession } = useAdminAuth();
+  const queryClient = useQueryClient();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
+  /** Mock login: forget every change to the sample data. */
+  const handleResetSampleData = async () => {
+    setConfirmingReset(false);
+    resetSampleChanges();
+    await queryClient.invalidateQueries();
+    navigate(ADMIN_ROUTE_PATHS[AdminRoute.Dashboard], {
+      state: adminNotice("The sample data was reset."),
+    });
+  };
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(STORAGE_KEY) === "1";
@@ -112,9 +136,13 @@ const AdminLayout = () => {
   }, [navigate, signOut]);
 
   const bottomNavValue = useMemo(() => {
-    const match = navItems.find(
-      (item) => ADMIN_ROUTE_PATHS[item.route] === location.pathname,
-    );
+    // Sub-pages (e.g. a client's page) keep their section selected.
+    const match = navItems.find((item) => {
+      const path = ADMIN_ROUTE_PATHS[item.route];
+      return (
+        location.pathname === path || location.pathname.startsWith(`${path}/`)
+      );
+    });
     return match ? ADMIN_ROUTE_PATHS[match.route] : false;
   }, [location.pathname]);
 
@@ -313,7 +341,41 @@ const AdminLayout = () => {
               </Button>
             </Box>
           ) : null}
+          {isMockSession ? (
+            <Alert
+              severity="warning"
+              // A lasting notice, not an event: no live announcement.
+              role="note"
+              icon={<ScienceOutlinedIcon fontSize="inherit" />}
+              action={
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={0.5}>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => setConfirmingReset(true)}
+                    sx={{ textTransform: "none" }}
+                  >
+                    Reset sample data
+                  </Button>
+                  <Button
+                    color="inherit"
+                    size="small"
+                    onClick={() => void handleLogout()}
+                    disabled={loggingOut}
+                    sx={{ textTransform: "none", fontWeight: 700 }}
+                  >
+                    Exit mock login
+                  </Button>
+                </Stack>
+              }
+              sx={{ mb: 2 }}
+            >
+              <strong>Mock login</strong> — you are viewing sample data. Changes
+              are kept in this browser only; nothing is sent to CareSeeker.
+            </Alert>
+          ) : null}
           <Outlet />
+          <AdminNoticeSnackbar />
         </Grid>
       </Grid>
 
@@ -352,6 +414,25 @@ const AdminLayout = () => {
           </BottomNavigation>
         </Paper>
       ) : null}
+
+      <Dialog open={confirmingReset} onClose={() => setConfirmingReset(false)}>
+        <DialogTitle>Reset the sample data?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Every client you created, edited or deleted goes back to the
+            original sample data.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmingReset(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => void handleResetSampleData()}
+          >
+            Reset
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

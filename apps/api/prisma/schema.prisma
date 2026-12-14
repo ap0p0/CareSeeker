@@ -63,6 +63,14 @@ enum JobStatus {
   CLOSED
 }
 
+/// A provider's application to a job: `APPLIED` or withdrawn (`CANCELLED`
+/// by the provider). Hiring itself (the seeker's side: reviewing, shortlist,
+/// offer, hire) is not built yet — see `Job`.
+enum JobApplicationStatus {
+  APPLIED
+  CANCELLED
+}
+
 enum NotificationType {
   GENERAL
   JOB
@@ -448,6 +456,9 @@ model User {
   providerDocuments      ProviderDocument[]
   providerWorkingDays    ProviderWorkingDay[]     @relation("provider_working_day_provider")
   providerWorkPreferences ProviderWorkPreferences?
+
+  /// Jobs this provider applied to (`job_applications`; at most one per job).
+  jobApplications JobApplication[]
 
   @@map("users")
 }
@@ -1128,6 +1139,7 @@ model Job {
   careRecipient   CareRecipient?      @relation(fields: [careRecipientId], references: [id], onDelete: SetNull)
   scheduleDays    JobScheduleDay[]
   scheduleWindows JobScheduleWindow[]
+  applications    JobApplication[]
 
   @@index([seekerId, status])
   @@index([seekerId, deletedAt])
@@ -1168,6 +1180,51 @@ model JobScheduleWindow {
   @@index([jobId])
   @@index([dayOfWeek, startTime, endTime])
   @@map("job_schedule_windows")
+}
+
+/// A provider's application to a job post.
+///
+/// At most one row per (job, provider): applying while already applied is
+/// rejected (`ALREADY_APPLIED`), so a provider can apply only once at a
+/// time. Cancelling marks the same row `CANCELLED` instead of deleting it
+/// (history of the decision is kept either way), and applying again later
+/// reactivates it — the unique constraint is therefore on (`jobId`,
+/// `providerId`) regardless of status, never two rows for the same pair.
+///
+/// `proposedRateCents` follows the job's own `paymentType` (per hour, or
+/// for the whole visit / per visit, like `Job.budgetCents`); `null` means
+/// "I accept the posted pay" and is only allowed when the job has one
+/// (`Job.budgetCents` is not null).
+///
+/// Written by the provider app's "apply to job" flow; hiring (the seeker
+/// reviewing applicants) is a later step.
+model JobApplication {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId      String               @db.Uuid
+  providerId String               @db.Uuid
+  status     JobApplicationStatus @default(APPLIED)
+
+  /// A short note to the family introducing the provider for this job.
+  message String
+
+  /// In cents, in the job's own `paymentType` unit. `null` = accepts the
+  /// posted pay; required when the job's budget is open.
+  proposedRateCents Int?
+  /// UTC calendar date the provider could start; `null` = as soon as possible.
+  availableFrom     DateTime? @db.Date
+
+  submittedAt DateTime  @default(now())
+  /// Set when the provider withdraws the application (`status` CANCELLED).
+  cancelledAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  job      Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  provider User @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, providerId])
+  @@index([providerId, status])
+  @@index([jobId, status])
+  @@map("job_applications")
 }
 
 model SavedProvider {

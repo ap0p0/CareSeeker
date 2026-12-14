@@ -4,6 +4,7 @@ import {
   httpClient,
 } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
+import { rejectInDemo } from "./demoMode";
 import { ProviderAuthApiError } from "./errors";
 
 export const PROVIDER_ACCOUNT_SETTINGS_PATH =
@@ -18,6 +19,7 @@ export type UpdateProviderAccountSettingsPayload = {
 export const updateProviderAccountSettings = async (
   payload: UpdateProviderAccountSettingsPayload,
 ): Promise<void> => {
+  rejectInDemo();
   const accessToken = await getAccessToken();
 
   if (!accessToken) {

@@ -27,6 +27,12 @@ type AdminDataTableProps<Row extends object> = {
   emptyMessage?: string;
   loading?: boolean;
   getRowId?: (row: Row) => string;
+  /**
+   * Opens a row (e.g. its details page) on click. Mouse convenience only:
+   * keep a link or button inside the row for keyboard users. Clicks on
+   * links, buttons and menus inside the row are left to them.
+   */
+  onRowClick?: (row: Row) => void;
 };
 
 function AdminDataTable<Row extends object>({
@@ -43,6 +49,7 @@ function AdminDataTable<Row extends object>({
   emptyMessage = "No rows match your filters.",
   loading,
   getRowId,
+  onRowClick,
 }: AdminDataTableProps<Row>) {
   return (
     <Paper variant="outlined" sx={{ width: 1, overflow: "hidden" }}>
@@ -90,7 +97,27 @@ function AdminDataTable<Row extends object>({
               </TableRow>
             ) : (
               rows.map((row, idx) => (
-                <TableRow key={getRowId ? getRowId(row) : idx} hover>
+                <TableRow
+                  key={getRowId ? getRowId(row) : idx}
+                  hover
+                  onClick={
+                    onRowClick
+                      ? (event) => {
+                          const target = event.target as HTMLElement;
+                          // Portals (menus, dialogs) bubble through React:
+                          // only clicks on the row itself count.
+                          if (
+                            !event.currentTarget.contains(target) ||
+                            target.closest("a, button, [role='menuitem']")
+                          ) {
+                            return;
+                          }
+                          onRowClick(row);
+                        }
+                      : undefined
+                  }
+                  sx={onRowClick ? { cursor: "pointer" } : undefined}
+                >
                   {columns.map((col) => (
                     <TableCell key={col.id} align={col.align}>
                       {col.render

@@ -1,6 +1,8 @@
 import { getApiErrorMessage, httpClient } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
 import type { ProviderDocument } from "./documents";
+import { isProviderDemoSession, later } from "./demoMode";
+import { demoProviderOverview } from "./demoProfile";
 import { ProviderAuthApiError } from "./errors";
 import type { ProviderOnboardingStatus } from "./onboarding";
 import type { ProviderProfile } from "./profile";
@@ -38,6 +40,7 @@ export type ProviderOverview = {
 };
 
 export const fetchProviderOverview = async (): Promise<ProviderOverview> => {
+  if (isProviderDemoSession()) return later(demoProviderOverview());
   const accessToken = await getAccessToken();
 
   if (!accessToken) {

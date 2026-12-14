@@ -29,18 +29,46 @@ export const BASE_ROUTE_PATHS: Record<BaseRoute, string> = {
 
 export enum AdminRoute {
   Dashboard = "dashboard",
-  Careseekers = "careseekers",
+  Clients = "clients",
+  NewClient = "newClient",
+  ClientDetails = "clientDetails",
+  EditClient = "editClient",
+  ClientCareNeeds = "clientCareNeeds",
   CareProviders = "careProviders",
+  NewProvider = "newProvider",
+  ProviderDetails = "providerDetails",
+  EditProvider = "editProvider",
+  ProviderServices = "providerServices",
+  ProviderAvailability = "providerAvailability",
   OpenJobs = "openJobs",
+  NewJob = "newJob",
+  JobDetails = "jobDetails",
+  EditJob = "editJob",
   PaymentsHistory = "paymentsHistory",
   Reports = "reports",
 }
 
 export const ADMIN_ROUTE_PATHS: Record<AdminRoute, string> = {
   [AdminRoute.Dashboard]: "/dashboard",
-  [AdminRoute.Careseekers]: "/careseekers",
+  /** Client (care seeker) accounts; `/careseekers` redirects here. */
+  [AdminRoute.Clients]: "/clients",
+  [AdminRoute.NewClient]: "/clients/new",
+  /** A client's page: `clientPath()` in `services/admin/pages/Clients/clientLinks.ts`. */
+  [AdminRoute.ClientDetails]: "/clients/:clientId",
+  [AdminRoute.EditClient]: "/clients/:clientId/edit",
+  [AdminRoute.ClientCareNeeds]: "/clients/:clientId/care-needs",
   [AdminRoute.CareProviders]: "/care-providers",
+  [AdminRoute.NewProvider]: "/care-providers/new",
+  /** A provider's page: `providerPath()` in `services/admin/pages/Providers/providerLinks.ts`. */
+  [AdminRoute.ProviderDetails]: "/care-providers/:providerId",
+  [AdminRoute.EditProvider]: "/care-providers/:providerId/edit",
+  [AdminRoute.ProviderServices]: "/care-providers/:providerId/services",
+  [AdminRoute.ProviderAvailability]: "/care-providers/:providerId/availability",
   [AdminRoute.OpenJobs]: "/open-jobs",
+  [AdminRoute.NewJob]: "/open-jobs/new",
+  /** A job's page: `jobPath()` in `services/admin/pages/Jobs/jobLinks.ts`. */
+  [AdminRoute.JobDetails]: "/open-jobs/:jobId",
+  [AdminRoute.EditJob]: "/open-jobs/:jobId/edit",
   [AdminRoute.PaymentsHistory]: "/payments-history",
   [AdminRoute.Reports]: "/reports",
 };
@@ -95,6 +123,8 @@ export enum ProviderRoute {
   Overview = "overview",
   Login = "login",
   Register = "register",
+  OpenJobs = "openJobs",
+  JobDetails = "jobDetails",
   ProfilePersonalInformation = "profilePersonalInformation",
   ProfileServicesOffered = "profileServicesOffered",
   ProfileExperience = "profileExperience",
@@ -124,6 +154,10 @@ export const PROVIDER_ROUTE_PATHS: Record<ProviderRoute, string> = {
   [ProviderRoute.Overview]: "/overview",
   [ProviderRoute.Login]: "/login",
   [ProviderRoute.Register]: "/register",
+  /** Job posts looking for a caregiver (`services/provider/pages/OpenJobs/`). */
+  [ProviderRoute.OpenJobs]: "/jobs",
+  /** One job post: `providerJobPath()` in `services/provider/pages/Job/jobLinks.ts`. */
+  [ProviderRoute.JobDetails]: "/jobs/:jobId",
   [ProviderRoute.ProfilePersonalInformation]: "/profile/personal-information",
   [ProviderRoute.ProfileServicesOffered]: "/profile/services-offered",
   [ProviderRoute.ProfileExperience]: "/profile/experience",

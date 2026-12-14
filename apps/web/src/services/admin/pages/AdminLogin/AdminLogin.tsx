@@ -1,8 +1,10 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import {
   Alert,
   Box,
   Button,
+  Divider,
   Link as MuiLink,
   Paper,
   Stack,
@@ -14,7 +16,11 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { env } from "../../../../config/env";
 import { ADMIN_ROUTE_PATHS, AdminRoute } from "../../../../routes/enums";
 import { supabase } from "../../../../supabase/supabase";
-import { AdminAuthLoadingScreen, useAdminAuth } from "../../auth";
+import {
+  AdminAuthLoadingScreen,
+  isAdminMockLoginEnabled,
+  useAdminAuth,
+} from "../../auth";
 
 /**
  * Controlled entry to the admin app (not a public portal login).
@@ -23,6 +29,9 @@ import { AdminAuthLoadingScreen, useAdminAuth } from "../../auth";
  *
  * UX: loading (session check) → idle → submitting → invalid_credentials (Supabase error)
  * or not_admin / verification error (separate alerts).
+ *
+ * In development (or with `VITE_ADMIN_MOCK_LOGIN=true`) it also offers mock login:
+ * a session without account or API that shows the sample data.
  */
 const AdminLoginPage = () => {
   const navigate = useNavigate();
@@ -32,6 +41,7 @@ const AdminLoginPage = () => {
     accessDeniedMessage,
     clearAccessDeniedMessage,
     verifyAdminGateFromSession,
+    startMockSession,
   } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,6 +97,13 @@ const AdminLoginPage = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  /** Mock login (the redirect above opens the dashboard). */
+  const handleMockLogin = () => {
+    setFormError(null);
+    clearAccessDeniedMessage();
+    startMockSession();
   };
 
   const dismissBanners = () => {
@@ -188,6 +205,35 @@ const AdminLoginPage = () => {
           >
             {submitting ? "Signing in…" : "Sign in"}
           </Button>
+
+          {isAdminMockLoginEnabled ? (
+            <>
+              <Divider>
+                <Typography variant="caption" color="text.secondary">
+                  or, for testing
+                </Typography>
+              </Divider>
+              <Button
+                type="button"
+                variant="outlined"
+                size="large"
+                startIcon={<ScienceOutlinedIcon />}
+                onClick={handleMockLogin}
+                disabled={submitting}
+              >
+                Continue with mock login
+              </Button>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                textAlign="center"
+              >
+                Signs in without an account or the API and shows sample jobs,
+                clients and providers. Only available in development and test
+                builds.
+              </Typography>
+            </>
+          ) : null}
 
           <Button
             component="a"

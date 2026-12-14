@@ -4,6 +4,8 @@ import {
   httpClient,
 } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
+import { isProviderDemoSession, later, rejectInDemo } from "./demoMode";
+import { demoProviderProfile } from "./demoProfile";
 import { ProviderAuthApiError } from "./errors";
 import type { ProviderGender } from "./useRegisterProviderMutation";
 
@@ -49,6 +51,7 @@ export type UpdateProviderProfilePayload = Partial<{
 }>;
 
 const requireAuthHeaders = async () => {
+  rejectInDemo();
   const accessToken = await getAccessToken();
 
   if (!accessToken) {
@@ -69,6 +72,7 @@ const toApiError = (error: unknown, fallback: string) =>
   );
 
 export const fetchProviderProfile = async (): Promise<ProviderProfile> => {
+  if (isProviderDemoSession()) return later(demoProviderProfile());
   const headers = await requireAuthHeaders();
 
   try {

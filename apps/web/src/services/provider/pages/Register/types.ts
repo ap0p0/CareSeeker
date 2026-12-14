@@ -2,6 +2,8 @@ import dayjs, { type Dayjs } from "dayjs";
 import type {
   AvailabilityStart,
   ProviderGender,
+  ProviderServiceProfilePayload,
+  ProviderWorkPreferencesPayload,
   ProviderProfile,
   ProviderServiceProfile,
   ProviderWorkPreferences,
@@ -9,11 +11,13 @@ import type {
   WorkType,
 } from "../../../../queries/provider";
 import { GENDER_OPTIONS } from "../../../../utils/gender";
-import { centsToDollars } from "../../../../utils/money";
+import { centsToDollars, dollarsToCents } from "../../../../utils/money";
+import { DATE_OF_BIRTH_FORMAT } from "../../../../utils/dateOfBirth";
 import {
   EMPTY_DAY_SCHEDULE,
   EMPTY_WEEK_SCHEDULE,
   formatTime,
+  toScheduleDaysPayload,
   weekScheduleFromSaved,
   type DayScheduleForm,
   type TimeWindowForm,
@@ -267,4 +271,62 @@ export const workPreferencesFormFromSaved = (
   preferredHourlyRate: centsToDollars(saved.preferredHourlyRateCents),
   minHourlyRate: centsToDollars(saved.minHourlyRateCents),
   matchingNotes: saved.matchingNotes ?? "",
+});
+
+// ─── Form → API payload ──────────────────────────────────────────────────────
+
+/** Step 2 form → `PUT /provider/service-profile` payload. */
+export const toServiceProfilePayload = (
+  form: ProviderServicesJobsForm,
+): ProviderServiceProfilePayload => ({
+  careServices: form.careServices,
+  otherCareService: form.otherCareService.trim(),
+  skills: form.skills,
+  otherSkill: form.otherSkill.trim(),
+  yearsOfExperience: Number(form.yearsOfExperience),
+  previousCareExperience: form.previousCareExperience.trim(),
+  qualifications: form.qualifications,
+  otherQualification: form.otherQualification.trim(),
+  languages: form.languages,
+  otherLanguage: form.otherLanguage.trim(),
+  coverLetter: form.coverLetter.trim(),
+  jobCategories: form.jobCategories,
+  tasksWilling: form.tasksWilling,
+  tasksUnwilling: form.tasksUnwilling,
+  clientGroups: form.clientGroups,
+});
+
+/** Step 4 form → `PUT /provider/work-preferences` payload. */
+export const toWorkPreferencesPayload = (
+  form: ProviderWorkPreferencesForm,
+): ProviderWorkPreferencesPayload => ({
+  workingDays: toScheduleDaysPayload(form.days),
+  workType: form.workType as ProviderWorkPreferencesPayload["workType"],
+  availabilityStart: form.availabilityStart,
+  availableFrom:
+    form.availabilityStart === "specific_date"
+      ? (form.availableFrom?.format(DATE_OF_BIRTH_FORMAT) ?? null)
+      : null,
+  acceptsHourly: form.acceptsHourly,
+  acceptsFixedPrice: form.acceptsFixedPrice,
+  acceptsOneTimeJobs: form.acceptsOneTimeJobs,
+  acceptsDailyJobs: form.acceptsDailyJobs,
+  acceptsWeeklyJobs: form.acceptsWeeklyJobs,
+  acceptsMonthlyJobs: form.acceptsMonthlyJobs,
+  availableOvernight: form.availableOvernight,
+  availableLiveIn: form.availableLiveIn,
+  availableEmergency: form.availableEmergency,
+  maxTravelDistanceMiles: form.maxTravelDistanceMiles,
+  offersTransportation: form.offersTransportation,
+  vehicleType: form.offersTransportation
+    ? (form.vehicleType as ProviderWorkPreferencesPayload["vehicleType"])
+    : null,
+  vehicleWheelchairAccessible: form.offersTransportation
+    ? form.vehicleWheelchairAccessible
+    : null,
+  minWeeklyHours: Number(form.minWeeklyHours),
+  maxWeeklyHours: Number(form.maxWeeklyHours),
+  preferredHourlyRateCents: dollarsToCents(form.preferredHourlyRate) ?? 0,
+  minHourlyRateCents: dollarsToCents(form.minHourlyRate) ?? 0,
+  matchingNotes: form.matchingNotes.trim() || null,
 });

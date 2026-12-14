@@ -5,6 +5,8 @@ import {
   httpClient,
 } from "../../api/httpClient";
 import { getAccessToken } from "../../supabase/session";
+import { isProviderDemoSession, later, rejectInDemo } from "./demoMode";
+import { demoProviderDocuments } from "./demoProfile";
 import { ProviderAuthApiError } from "./errors";
 
 export const PROVIDER_DOCUMENTS_PATH = "/provider/documents" as const;
@@ -53,6 +55,7 @@ type UploadResult = {
 };
 
 const requireAuthHeaders = async () => {
+  rejectInDemo();
   const accessToken = await getAccessToken();
 
   if (!accessToken) {
@@ -85,6 +88,7 @@ const toApiError = (error: unknown, fallback: string) =>
 
 export const fetchProviderDocuments =
   async (): Promise<ProviderDocumentList> => {
+    if (isProviderDemoSession()) return later(demoProviderDocuments());
     const headers = await requireAuthHeaders();
 
     try {

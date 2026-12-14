@@ -1,15 +1,12 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { Button, Stack, TextField } from "@mui/material";
+import SlideshowOutlinedIcon from "@mui/icons-material/SlideshowOutlined";
+import { Button, Divider, Stack, TextField, Typography } from "@mui/material";
 import { Navigate, useNavigate } from "react-router-dom";
 import { PROVIDER_ROUTE_PATHS, ProviderRoute } from "../../../../routes/enums";
 import { useSignInProviderMutation } from "../../../../queries/provider";
 import { ProviderAuthLoadingScreen, useProviderAuth } from "../../auth";
 import ProviderAuthLayout from "../../components/ProviderAuthLayout";
-import {
-  isProviderDevMockEnabled,
-  setProviderMockSession,
-} from "../../auth/providerDevAuth";
 
 const ProviderLoginPage = () => {
   const navigate = useNavigate();
@@ -19,6 +16,8 @@ const ProviderLoginPage = () => {
     accessDeniedMessage,
     clearAccessDeniedMessage,
     verifyProviderGateFromSession,
+    startDemo,
+    isDemo,
   } = useProviderAuth();
   const signInMutation = useSignInProviderMutation();
   const [formError, setFormError] = useState<string | null>(null);
@@ -27,11 +26,25 @@ const ProviderLoginPage = () => {
     return <ProviderAuthLoadingScreen />;
   }
 
+  // Signed in (or the demo just started): the demo opens on the open jobs.
   if (providerUser) {
     return (
-      <Navigate to={PROVIDER_ROUTE_PATHS[ProviderRoute.Dashboard]} replace />
+      <Navigate
+        to={
+          PROVIDER_ROUTE_PATHS[
+            isDemo ? ProviderRoute.OpenJobs : ProviderRoute.Dashboard
+          ]
+        }
+        replace
+      />
     );
   }
+
+  /** "Explore with sample data" (the redirect above opens the open jobs). */
+  const handleDemo = () => {
+    clearAccessDeniedMessage();
+    startDemo();
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -70,17 +83,6 @@ const ProviderLoginPage = () => {
     } catch {
       return;
     }
-  };
-
-  const handleMockLogin = () => {
-    setProviderMockSession();
-    void verifyProviderGateFromSession().then((outcome) => {
-      if (outcome === "provider") {
-        navigate(PROVIDER_ROUTE_PATHS[ProviderRoute.Dashboard], {
-          replace: true,
-        });
-      }
-    });
   };
 
   return (
@@ -122,17 +124,27 @@ const ProviderLoginPage = () => {
           {signInMutation.isPending ? "Signing in..." : "Sign in"}
         </Button>
 
-        {isProviderDevMockEnabled ? (
-          <Button
-            type="button"
-            variant="outlined"
-            size="large"
-            onClick={handleMockLogin}
-            sx={{ borderRadius: 999, textTransform: "none", fontWeight: 700 }}
-          >
-            Continue with mock login (dev)
-          </Button>
-        ) : null}
+        <Divider>
+          <Typography variant="caption" color="text.secondary">
+            or
+          </Typography>
+        </Divider>
+
+        <Button
+          type="button"
+          variant="outlined"
+          size="large"
+          startIcon={<SlideshowOutlinedIcon />}
+          onClick={handleDemo}
+          disabled={signInMutation.isPending}
+          sx={{ borderRadius: 999, textTransform: "none", fontWeight: 700 }}
+        >
+          Explore with sample data
+        </Button>
+        <Typography variant="caption" color="text.secondary" textAlign="center">
+          A demo provider account with sample open jobs — no account needed.
+          Nothing you do in it is saved to a real account.
+        </Typography>
       </Stack>
     </ProviderAuthLayout>
   );

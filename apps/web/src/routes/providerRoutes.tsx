@@ -11,6 +11,8 @@ import ProviderRegisterPage from "../services/provider/pages/Register/ProviderRe
 import ProviderNotFound from "../services/provider/pages/NotFound";
 import ProviderDashboard from "../services/provider/pages/Dashboard/ProviderDashboard";
 import ProviderOverview from "../services/provider/pages/Overview/ProviderOverview";
+import ProviderOpenJobs from "../services/provider/pages/OpenJobs/ProviderOpenJobs";
+import ProviderJobPage from "../services/provider/pages/Job/ProviderJobPage";
 import ProfilePersonalInformation from "../services/provider/pages/Profile/ProfilePersonalInformation";
 import ProfileServicesOffered from "../services/provider/pages/Profile/ProfileServicesOffered";
 import ProfileExperience from "../services/provider/pages/Profile/ProfileExperience";
@@ -58,6 +60,14 @@ export const providerRouter = createBrowserRouter(
         <Route element={<RequireOnboarding stage="app" />}>
           <Route element={<ProviderLayout />}>
             <Route index element={<ProviderDashboard />} />
+            <Route
+              path={PROVIDER_ROUTE_PATHS[ProviderRoute.OpenJobs]}
+              element={<ProviderOpenJobs />}
+            />
+            <Route
+              path={PROVIDER_ROUTE_PATHS[ProviderRoute.JobDetails]}
+              element={<ProviderJobPage />}
+            />
             <Route
               path={
                 PROVIDER_ROUTE_PATHS[ProviderRoute.ProfilePersonalInformation]
